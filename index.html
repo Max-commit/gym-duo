@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym Duo">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Gym Duo — ULAHA & MIRA</title>
+<style>
+:root{
+  --bg:#0f0f13; --surface:#16161c; --surface2:#1e1e26; --surface3:#272731; --line:#2e2e3a;
+  --ink:#f2f2f5; --ink2:#b4b4c0; --muted:#7c7c8a;
+  --u:#ff7a8a; --u-dim:rgba(255,122,138,.14); --u-chart:#e85566;
+  --m:#35d0e6; --m-dim:rgba(53,208,230,.14); --m-chart:#17a0b8;
+  --ok:#3ddc84; --warn:#ffb547; --err:#ff5c5c;
+  --r:14px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(110px + var(--safe-b))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(15,15,19,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(var(--safe-t) + 8px) 12px 0;border-bottom:1px solid var(--line)}
+.toprow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.brand{font-weight:800;font-size:20px;letter-spacing:.2px}
+.brand .u{color:var(--u)} .brand .m{color:var(--m)}
+.sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);background:var(--surface2);padding:6px 10px;border-radius:99px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--ok)} .dot.busy{background:var(--warn);animation:pulse 1s infinite} .dot.err{background:var(--err)}
+@keyframes pulse{50%{opacity:.35}}
+nav{display:flex;gap:4px}
+nav button{flex:1 1 auto;padding:12px 4px;font-weight:600;font-size:14px;white-space:nowrap;color:var(--muted);border-bottom:3px solid transparent}
+nav button.on{color:var(--ink);border-bottom-color:var(--ink)}
+
+main{padding:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
+
+/* session bar */
+.sess{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.6px}
+.field input,.field select,.inp{width:100%;min-height:50px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:17px;-webkit-appearance:none;appearance:none}
+.field input[type=date]{display:flex;align-items:center}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 18px) 22px,calc(100% - 12px) 22px;background-size:6px 6px;background-repeat:no-repeat;padding-right:30px!important}
+.sessmeta{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.legendbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.legendbar div{text-align:center;font-weight:800;letter-spacing:1px;padding:8px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.legendbar .lu{color:var(--u);border-color:rgba(255,122,138,.45)} .legendbar .lm{color:var(--m);border-color:rgba(53,208,230,.45)}
+
+/* exercise card */
+.exhead{display:flex;gap:8px;align-items:flex-start}
+.exhead .t{flex:1;min-width:0}
+.exname{font-weight:700;font-size:17px}
+.exen{font-size:13px;color:var(--muted)}
+.icobtn{width:40px;height:40px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;font-size:18px;color:var(--ink2);flex:none}
+.machrow{margin:10px 0 12px}
+.machrow select{min-height:46px;font-size:15px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.col{border-radius:12px;padding:8px;min-width:0}
+.col.u{background:var(--u-dim);border:1px solid rgba(255,122,138,.28)}
+.col.m{background:var(--m-dim);border:1px solid rgba(53,208,230,.28)}
+.colhead{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:6px}
+.who{font-weight:800;font-size:13px;letter-spacing:1px}
+.u .who{color:var(--u)} .m .who{color:var(--m)}
+.take{font-size:12px;font-weight:600;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.07);color:var(--ink)}
+.prog{background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.45);border-radius:10px;padding:8px;margin-bottom:8px;font-size:12.5px;line-height:1.3}
+.prog b{display:block;margin-bottom:6px;color:#ffd08a}
+.prog .pr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.prog .pr label{font-size:10px;color:var(--ink2);display:block}
+.prog input{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);text-align:center;font-size:16px;font-weight:700}
+.prog button{width:100%;height:40px;border-radius:9px;background:var(--warn);color:#201400;font-weight:800;font-size:14px}
+.set{background:rgba(0,0,0,.22);border-radius:10px;padding:6px;margin-bottom:8px}
+.set:last-child{margin-bottom:0}
+.setlbl{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);margin-bottom:4px;min-height:26px}
+.hint{font-size:12px;font-weight:600;padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.08);color:var(--ink)}
+.hint:active{background:rgba(255,255,255,.2)}
+.stp{display:grid;grid-template-columns:38px 1fr 38px;gap:4px;margin-bottom:4px;align-items:center}
+.stp button{height:44px;border-radius:9px;background:var(--surface3);font-size:22px;font-weight:600;line-height:1}
+.stp button:active{transform:scale(.94);background:#353542}
+.stp input{width:100%;min-width:0;height:44px;border-radius:9px;border:1px solid var(--line);background:var(--surface);text-align:center;font-size:19px;font-weight:700;padding:0}
+.stp input::placeholder{color:#5d5d6b;font-weight:600}
+.stp .unit{grid-column:2;text-align:center;font-size:10px;color:var(--muted);margin-top:-3px}
+.u .stp input:focus{outline:2px solid var(--u);border-color:transparent}
+.m .stp input:focus{outline:2px solid var(--m);border-color:transparent}
+.chk{width:100%;height:50px;border-radius:11px;background:var(--surface3);font-size:26px;font-weight:900;color:var(--muted);border:2px solid transparent;margin-top:2px}
+.chk:active{transform:scale(.97)}
+.u .chk.done{background:var(--u);color:#2a0a0f}
+.m .chk.done{background:var(--m);color:#04252b}
+.set.isdone input{opacity:.85}
+
+.addbtn{width:100%;min-height:58px;border-radius:var(--r);border:2px dashed var(--line);color:var(--ink2);font-weight:700;font-size:17px}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+
+/* timer */
+#timer{position:fixed;left:10px;right:10px;bottom:calc(10px + var(--safe-b));z-index:40;background:#22222c;border:1px solid #3a3a48;border-radius:18px;padding:10px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#timer .tv{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+#timer.ending .tv{color:var(--warn)}
+#timer.over{background:#3b2a10;border-color:var(--warn)}
+#timer button{height:52px;border-radius:12px;background:var(--surface3);font-weight:700;padding:0 10px;font-size:15px;flex:1}
+#timer button.x{flex:none;width:52px;font-size:20px}
+#timer .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--ok);border-radius:0 0 0 18px;transition:width .25s linear}
+
+/* dialogs */
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(94vw,440px)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h3{margin:0 0 12px}
+dialog .field{margin-bottom:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;min-height:52px;border-radius:12px;background:var(--surface3);font-weight:700;font-size:16px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.danger{background:rgba(255,92,92,.15);color:var(--err)}
+.toast{position:fixed;left:50%;top:calc(var(--safe-t) + 14px);transform:translateX(-50%);background:#2b2b36;padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+
+/* progress */
+.pfilter{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+.pfilter::-webkit-scrollbar{display:none}
+.ch-title{font-weight:700}
+.ch-sub{font-size:12px;color:var(--muted);margin-bottom:8px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--ink2);margin-bottom:6px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.delta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.delta div{background:var(--surface2);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--ink2)}
+.delta b{display:block;font-size:20px;color:var(--ink)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:#2b2b36;border:1px solid #3c3c4a;border-radius:10px;padding:7px 10px;font-size:12px;white-space:nowrap;transform:translate(-50%,-100%);top:0}
+.tip .r{display:flex;align-items:center;gap:6px}
+.tip i{width:8px;height:8px;border-radius:50%}
+details.tbl{margin-top:8px;font-size:13px;color:var(--ink2)}
+details.tbl summary{cursor:pointer;padding:6px 0}
+details.tbl table{width:100%;border-collapse:collapse}
+details.tbl td,details.tbl th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right}
+details.tbl td:first-child,details.tbl th:first-child{text-align:left}
+
+/* sheets tab */
+.big-status{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700}
+.big-status .dot{width:14px;height:14px}
+.kv{font-size:13px;color:var(--ink2);margin-top:6px}
+.stack>*+*{margin-top:10px}
+.linkbtn{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:12px;background:#1f8f4e;color:#fff;font-weight:800;text-decoration:none;font-size:16px}
+ol.steps{padding-left:20px;color:var(--ink2);font-size:14px} ol.steps li{margin-bottom:6px}
+code{background:var(--surface2);padding:1px 5px;border-radius:5px;font-size:13px}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <div class="toprow">
+    <div class="brand"><span class="u">ULAHA</span> & <span class="m">MIRA</span></div>
+    <button class="sync" id="syncPill" data-go="sheets"><span class="dot" id="syncDot"></span><span id="syncText">…</span></button>
+  </div>
+  <nav>
+    <button data-tab="workout" class="on">🏋️ Тренування</button>
+    <button data-tab="progress">📈 Прогрес</button>
+    <button data-tab="sheets">📄 Google Sheets</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-workout"></section>
+  <section id="tab-progress" class="hidden"></section>
+  <section id="tab-sheets" class="hidden"></section>
+</main>
+
+<div id="timer" class="hidden">
+  <div class="tv" id="tv">1:00</div>
+  <button id="t30">+30 с</button>
+  <button id="t60">+1 хв</button>
+  <button class="x" id="tx" aria-label="Зупинити таймер">✕</button>
+  <div class="bar" id="tbar"></div>
+</div>
+
+<dialog id="exDlg">
+  <form method="dialog" id="exForm">
+    <h3 id="exDlgTitle">Нова вправа</h3>
+    <div class="field"><label>Назва вправи</label><input class="inp" name="name" required placeholder="Напр.: Тяга гантелі в нахилі"></div>
+    <div class="field"><label>Назва англійською</label><input class="inp" name="en" placeholder="Dumbbell Row"></div>
+    <div class="field" id="machField"><label>Тренажер</label><input class="inp" name="machine" placeholder="Напр.: Smith Machine"></div>
+    <div class="field"><label>Група</label>
+      <select class="inp" name="section"><option value="upper">Верх тіла</option><option value="lower">Низ тіла</option><option value="abs">Прес</option></select></div>
+    <div class="row2">
+      <div class="field"><label>Мін. повторень</label><input class="inp" name="rmin" inputmode="numeric" pattern="[0-9]*" value="10"></div>
+      <div class="field"><label>Макс. повторень</label><input class="inp" name="rmax" inputmode="numeric" pattern="[0-9]*" value="12"></div>
+    </div>
+    <div class="btns" style="flex-direction:row-reverse">
+      <button class="btn pri" value="ok">Зберегти</button>
+      <button class="btn" value="cancel" formnovalidate>Скасувати</button>
+    </div>
+    <div class="btns" id="exDelRow"><button class="btn danger" value="delete" formnovalidate>Видалити вправу</button></div>
+  </form>
+</dialog>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+/* ================= STATE ================= */
+const KEY = "gymduo.v1";
+const PEOPLE = ["ULAHA", "MIRA"];          // ліва колонка — ULAHA, права — MIRA
+const SETS = 3, STEP_W = 2.5, STEP_R = 1, REST = 60;
+const DEFAULT_SHEET = "https://docs.google.com/spreadsheets/d/17K6Cye1RE_NHt8bVIDuE-6Ukxc-3zpKo/edit";
+const TYPES = ["Full body", "Upper body", "Lower body"];
+const SECTIONS_FOR = { "Full body": ["upper", "lower", "abs"], "Upper body": ["upper", "abs"], "Lower body": ["lower", "abs"] };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+let S = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.exercises) return s; } catch (e) {}
+  return seed();
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+function emptySets() { return Array.from({ length: SETS }, () => ({ w: null, r: null, done: false })); }
+function seed() {
+  const st = { exercises: [], order: [], sessions: [], current: null,
+    settings: { scriptUrl: "", sheetUrl: DEFAULT_SHEET, showAll: false, lastSync: null },
+    queue: {} };
+  const sessions = window.SEED.days.map(d => ({ id: uid(), date: d.date, type: d.type, items: {} }));
+  for (const e of window.SEED.ex) {
+    const ex = { id: uid(), name: e.name, en: e.en || "", section: e.section, rmin: e.reps[0], rmax: e.reps[1], machines: [] };
+    for (const m of e.machines) {
+      const mach = { id: uid(), name: m.name };
+      ex.machines.push(mach);
+      for (const L of m.log) {
+        const s = sessions[L.d];
+        const item = { m: mach.id, ULAHA: emptySets(), MIRA: emptySets() };
+        for (const p of PEOPLE) L[p].forEach((v, i) => { if (v) item[p][i] = { w: v[0], r: v[1], done: true }; });
+        // якщо в цей день вправу робили на кількох тренажерах — зберігаємо другий як окремий запис
+        const k = s.items[ex.id] ? ex.id + "@" + mach.id : ex.id;
+        s.items[k] = item;
+      }
+    }
+    st.exercises.push(ex); st.order.push(ex.id);
+  }
+  st.sessions = sessions.sort((a, b) => a.date.localeCompare(b.date));
+  st.current = null;
+  return st;
+}
+
+const exById = id => S.exercises.find(e => e.id === id);
+const machName = (ex, mid) => (ex.machines.find(m => m.id === mid) || {}).name || "";
+const curSession = () => S.sessions.find(s => s.id === S.current);
+const itemExId = key => key.split("@")[0];
+const hasVal = st => st && (st.w != null || st.r != null);
+
+/* Попередні показники: остання сесія ДО поточної дати, той самий тренажер, та сама людина */
+function prevFor(exId, machId, person, date) {
+  let best = null;
+  for (const s of S.sessions) {
+    if (s.date >= date) continue;
+    for (const [k, it] of Object.entries(s.items)) {
+      if (itemExId(k) !== exId || it.m !== machId) continue;
+      if (!it[person].some(hasVal)) continue;
+      if (!best || s.date > best.date) best = { date: s.date, sets: it[person] };
+    }
+  }
+  return best;
+}
+function lastMachine(exId, date) {
+  let best = null;
+  for (const s of S.sessions) for (const [k, it] of Object.entries(s.items))
+    if (itemExId(k) === exId && s.date <= date && (!best || s.date > best.d)) best = { d: s.date, m: it.m };
+  return best && best.m;
+}
+function needsIncrease(ex, prev) {
+  if (!prev) return false;
+  const sets = prev.sets;
+  return sets.length >= SETS && sets.slice(0, SETS).every(x => x && x.r != null && x.r >= ex.rmax);
+}
+function prevWeight(prev) { if (!prev) return null; const ws = prev.sets.map(s => s && s.w).filter(w => w != null); return ws.length ? Math.max(...ws) : null; }
+const fmt = n => n == null ? "" : (Math.round(n * 100) / 100).toString().replace(".", ",");
+const parseNum = v => { if (v == null) return null; v = String(v).trim().replace(",", "."); if (v === "" || v === ".") return null; const n = parseFloat(v); return isNaN(n) ? null : n; };
+
+/* ================= UI: TABS ================= */
+let tab = "workout";
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
+document.getElementById("syncPill").onclick = () => go("sheets");
+function go(t) {
+  tab = t;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  for (const id of ["workout", "progress", "sheets"]) document.getElementById("tab-" + id).classList.toggle("hidden", id !== t);
+  render(); window.scrollTo(0, 0);
+}
+function render() { if (tab === "workout") renderWorkout(); else if (tab === "progress") renderProgress(); else renderSheets(); }
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+
+/* ================= WORKOUT ================= */
+function openDate(date, type) {
+  let s = S.sessions.find(x => x.date === date);
+  if (!s) {
+    const prevS = [...S.sessions].filter(x => x.date < date).pop();
+    s = { id: uid(), date, type: type || guessType(prevS), items: {} };
+    S.sessions.push(s); S.sessions.sort((a, b) => a.date.localeCompare(b.date));
+    queueSession(s, true);
+  }
+  S.current = s.id; save(); renderWorkout();
+}
+function guessType(prev) { return prev ? prev.type : "Full body"; }
+
+function visibleKeys(s) {
+  const secs = SECTIONS_FOR[s.type] || SECTIONS_FOR["Full body"];
+  const keys = [];
+  for (const exId of S.order) {
+    const ex = exById(exId); if (!ex) continue;
+    const own = Object.keys(s.items).filter(k => itemExId(k) === exId);
+    if (own.length) { keys.push(...own); continue; }
+    if (S.settings.showAll || secs.includes(ex.section)) keys.push(exId);
+  }
+  return keys;
+}
+function getItem(s, key, create) {
+  let it = s.items[key];
+  if (!it && create) {
+    const exId = itemExId(key), ex = exById(exId);
+    it = s.items[key] = { m: lastMachine(exId, s.date) || ex.machines[0]?.id, ULAHA: emptySets(), MIRA: emptySets() };
+  }
+  return it;
+}
+
+function renderWorkout() {
+  const el = document.getElementById("tab-workout");
+  if (!S.current || !curSession()) {
+    // за замовчуванням: сьогоднішня сесія, якщо є, інакше остання
+    const t = S.sessions.find(x => x.date === today());
+    S.current = t ? t.id : null;
+  }
+  const s = curSession();
+  const dates = [...S.sessions].sort((a, b) => b.date.localeCompare(a.date));
+  let h = `<div class="card">
+    <div class="sess">
+      <div class="field"><label>Дата тренування</label><input type="date" id="dateIn" value="${s ? s.date : today()}"></div>
+      <div class="field"><label>Тип</label><select id="typeIn">${TYPES.map(t => `<option ${s && s.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    </div>
+    <div class="sessmeta">
+      <select class="inp" id="histIn" style="flex:1;min-height:44px;font-size:15px">
+        <option value="">📅 Історія тренувань (${dates.length})</option>
+        ${dates.map(x => `<option value="${x.id}" ${s && x.id === s.id ? "selected" : ""}>${fmtDate(x.date)} · ${x.type}</option>`).join("")}
+      </select>
+      <button class="chip ${S.settings.showAll ? "on" : ""}" id="allBtn">Всі вправи</button>
+    </div>
+  </div>`;
+  if (!s) {
+    h += `<div class="card empty">Оберіть дату вгорі та натисніть кнопку, щоб почати тренування.<br><br>
+      <button class="btn pri" id="startBtn" style="width:100%">▶ Почати тренування ${fmtDate(today())}</button></div>`;
+    el.innerHTML = h;
+    bindSessionBar(); document.getElementById("startBtn").onclick = () => openDate(document.getElementById("dateIn").value || today(), document.getElementById("typeIn").value);
+    return;
+  }
+  h += `<div class="legendbar"><div class="lu">ULAHA</div><div class="lm">MIRA</div></div>`;
+  const keys = visibleKeys(s);
+  keys.forEach((key, idx) => { h += exerciseCard(s, key, idx, keys.length); });
+  h += `<button class="addbtn" id="addEx">＋ Додати вправу і тренажер</button>`;
+  el.innerHTML = h;
+  bindSessionBar(); bindCards(s);
+  document.getElementById("addEx").onclick = () => openExDialog(null);
+  setHdrVar();
+}
+function fmtDate(d) { const [y, m, dd] = d.split("-"); return `${dd}.${m}.${y}`; }
+function bindSessionBar() {
+  document.getElementById("dateIn").onchange = e => { if (e.target.value) openDate(e.target.value, document.getElementById("typeIn").value); };
+  document.getElementById("typeIn").onchange = e => { const s = curSession(); if (s) { s.type = e.target.value; save(); queueSession(s, true); renderWorkout(); } };
+  document.getElementById("histIn").onchange = e => { if (e.target.value) { S.current = e.target.value; save(); renderWorkout(); window.scrollTo(0, 0); } };
+  document.getElementById("allBtn").onclick = () => { S.settings.showAll = !S.settings.showAll; save(); renderWorkout(); };
+}
+
+function exerciseCard(s, key, idx, n) {
+  const exId = itemExId(key), ex = exById(exId);
+  const it = s.items[key];
+  const mid = it ? it.m : (lastMachine(exId, s.date) || ex.machines[0]?.id);
+  let h = `<div class="card" data-key="${key}">
+    <div class="exhead">
+      <div class="t"><div class="exname">${esc(ex.name)}</div><div class="exen">${esc(ex.en)} · ${ex.rmin}–${ex.rmax} повт.</div></div>
+      <button class="icobtn" data-act="up" ${idx === 0 ? "disabled style=opacity:.3" : ""} aria-label="Вгору">↑</button>
+      <button class="icobtn" data-act="down" ${idx === n - 1 ? "disabled style=opacity:.3" : ""} aria-label="Вниз">↓</button>
+      <button class="icobtn" data-act="edit" aria-label="Редагувати">⋯</button>
+    </div>
+    <div class="machrow"><select class="inp" data-act="mach">
+      ${ex.machines.map(m => `<option value="${m.id}" ${m.id === mid ? "selected" : ""}>🛠 ${esc(m.name)}</option>`).join("")}
+      <option value="__new">＋ Додати тренажер…</option>
+    </select></div>
+    <div class="cols">`;
+  for (const p of PEOPLE) {
+    const prev = mid ? prevFor(exId, mid, p, s.date) : null;
+    const sets = it ? it[p] : emptySets();
+    const pw = prevWeight(prev);
+    const up = needsIncrease(ex, prev) && !sets.some(st => st.w != null && st.w > pw);   // ховаємо, коли вагу вже підвищено
+    h += `<div class="col ${p === "ULAHA" ? "u" : "m"}" data-p="${p}">
+      <div class="colhead"><span class="who">${p}</span>${prev ? `<button class="take" data-act="take">↺ Взяти вагу</button>` : ""}</div>`;
+    if (up) h += `<div class="prog"><b>🔥 Час підвищити вагу і зробити мінімум повторень!</b>
+        <div class="pr"><div><label>Нова вага</label><input data-f="pw" inputmode="decimal" value="${fmt(pw + STEP_W)}"></div>
+        <div><label>Мін. повт.</label><input data-f="pr" inputmode="numeric" pattern="[0-9]*" value="${ex.rmin}"></div></div>
+        <button data-act="bump">↺ Взяти вагу</button></div>`;
+    for (let i = 0; i < SETS; i++) {
+      const st = sets[i] || {}; const pv = prev && prev.sets[i];
+      h += `<div class="set ${st.done ? "isdone" : ""}" data-i="${i}">
+        <div class="setlbl"><span>Підхід ${i + 1}</span>${hasVal(pv) ? `<button class="hint" data-act="hint">${fmt(pv.w) || "–"}×${pv.r ?? "–"}</button>` : ""}</div>
+        <div class="stp"><button data-act="w-">−</button><input data-f="w" inputmode="decimal" autocomplete="off" placeholder="${hasVal(pv) && pv.w != null ? fmt(pv.w) : "кг"}" value="${fmt(st.w)}"><button data-act="w+">+</button></div>
+        <div class="stp"><button data-act="r-">−</button><input data-f="r" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${hasVal(pv) && pv.r != null ? pv.r : "повт"}" value="${st.r ?? ""}"><button data-act="r+">+</button></div>
+        <button class="chk ${st.done ? "done" : ""}" data-act="done" aria-label="Підхід виконано">✓</button>
+      </div>`;
+    }
+    h += `</div>`;
+  }
+  return h + `</div></div>`;
+}
+
+function bindCards(s) {
+  document.querySelectorAll("#tab-workout .card[data-key]").forEach(card => {
+    const key = card.dataset.key, exId = itemExId(key), ex = exById(exId);
+    card.addEventListener("click", e => {
+      const b = e.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
+      const act = b.dataset.act;
+      if (act === "up" || act === "down") return move(exId, act === "up" ? -1 : 1, s);
+      if (act === "edit") return openExDialog(ex);
+      const col = b.closest(".col"); if (!col) return;
+      const p = col.dataset.p, it = getItem(s, key, true);
+      const prev = prevFor(exId, it.m, p, s.date);
+      if (act === "take") {
+        if (!prev) return;
+        it[p] = it[p].map((st, i) => { const pv = prev.sets[i]; return pv && hasVal(pv) ? { w: pv.w, r: pv.r, done: st.done } : st; });
+        commit(s, key, p); return renderWorkout();
+      }
+      if (act === "bump") {
+        const w = parseNum(col.querySelector('[data-f="pw"]').value), r = parseNum(col.querySelector('[data-f="pr"]').value);
+        it[p] = it[p].map(st => ({ w, r: r != null ? Math.round(r) : null, done: st.done }));
+        commit(s, key, p); toast(`${p}: ${fmt(w)} кг × ${r ?? "–"}`); return renderWorkout();
+      }
+      const setEl = b.closest(".set"); if (!setEl) return;
+      const i = +setEl.dataset.i, st = it[p][i], pv = prev && prev.sets[i];
+      const wIn = setEl.querySelector('[data-f="w"]'), rIn = setEl.querySelector('[data-f="r"]');
+      if (act === "hint" && pv) { st.w = pv.w; st.r = pv.r; }
+      else if (act === "w+" || act === "w-") { const base = st.w ?? (pv && pv.w) ?? 0; st.w = Math.max(0, Math.round((base + (act === "w+" ? STEP_W : -STEP_W)) * 100) / 100); if (st.w === base && act === "w-") st.w = 0; }
+      else if (act === "r+" || act === "r-") { const base = st.r ?? (pv && pv.r) ?? 0; st.r = Math.max(0, base + (act === "r+" ? STEP_R : -STEP_R)); }
+      else if (act === "done") {
+        st.w = parseNum(wIn.value); st.r = parseNum(rIn.value);
+        if (!st.done && pv) { if (st.w == null) st.w = pv.w; if (st.r == null) st.r = pv.r; }   // порожньо — беремо минулі значення
+        st.done = !st.done;
+        b.classList.toggle("done", st.done); setEl.classList.toggle("isdone", st.done);
+        if (st.done) { Timer.start(REST); if (navigator.vibrate) navigator.vibrate(30); }
+      }
+      wIn.value = fmt(st.w); rIn.value = st.r ?? "";
+      commit(s, key, p);
+    });
+    // ручне введення
+    card.addEventListener("input", e => {
+      const f = e.target.dataset.f; if (f !== "w" && f !== "r") return;
+      const p = e.target.closest(".col").dataset.p, i = +e.target.closest(".set").dataset.i;
+      const it = getItem(s, key, true);
+      if (f === "w") e.target.value = e.target.value.replace(/[^0-9.,]/g, "");
+      it[p][i][f] = f === "r" ? (parseNum(e.target.value) != null ? Math.round(parseNum(e.target.value)) : null) : parseNum(e.target.value);
+      commit(s, key, p, true);
+    });
+    // при натисканні на порожнє поле — підставити минуле значення
+    card.addEventListener("focusin", e => {
+      const f = e.target.dataset.f; if ((f !== "w" && f !== "r") || e.target.value !== "") return;
+      const ph = e.target.placeholder; if (!ph || !/\d/.test(ph)) return;
+      e.target.value = ph;
+      const p = e.target.closest(".col").dataset.p, i = +e.target.closest(".set").dataset.i;
+      getItem(s, key, true)[p][i][f] = parseNum(ph); commit(s, key, p, true);
+      setTimeout(() => { try { e.target.select(); } catch (_) {} }, 0);
+    });
+    card.querySelector('[data-act="mach"]').addEventListener("change", e => {
+      const it = getItem(s, key, true);
+      if (e.target.value === "__new") {
+        const name = (prompt("Назва нового тренажера:") || "").trim();
+        if (!name) { e.target.value = it.m; return; }
+        const m = { id: uid(), name }; ex.machines.push(m); it.m = m.id;
+      } else it.m = e.target.value;
+      save(); PEOPLE.forEach(p => commit(s, key, p, true)); renderWorkout();
+    });
+  });
+}
+function move(exId, dir, s) {
+  const keys = visibleKeys(s).map(itemExId).filter((v, i, a) => a.indexOf(v) === i);
+  const pos = keys.indexOf(exId), other = keys[pos + dir]; if (!other) return;
+  const a = S.order.indexOf(exId), b = S.order.indexOf(other);
+  S.order.splice(a, 1); S.order.splice(b, 0, exId);
+  save(); renderWorkout();
+  const el = document.querySelector(`.card[data-key="${exId}"]`); if (el) el.scrollIntoView({ block: "center" });
+}
+
+/* ---- діалог вправи ---- */
+let editingEx = null;
+function openExDialog(ex) {
+  editingEx = ex; const f = document.getElementById("exForm");
+  document.getElementById("exDlgTitle").textContent = ex ? "Редагувати вправу" : "Нова вправа";
+  document.getElementById("machField").classList.toggle("hidden", !!ex);
+  document.getElementById("exDelRow").classList.toggle("hidden", !ex);
+  f.name.value = ex ? ex.name : ""; f.en.value = ex ? ex.en : ""; f.machine.value = "";
+  f.section.value = ex ? ex.section : (curSession()?.type === "Lower body" ? "lower" : "upper");
+  f.rmin.value = ex ? ex.rmin : 10; f.rmax.value = ex ? ex.rmax : 12;
+  f.machine.required = !ex;
+  document.getElementById("exDlg").showModal();
+}
+document.getElementById("exDlg").addEventListener("close", () => {
+  const d = document.getElementById("exDlg"), f = document.getElementById("exForm");
+  const rv = d.returnValue;
+  if (rv === "delete" && editingEx) {
+    if (confirm(`Видалити вправу «${editingEx.name}» з усією історією?`)) {
+      const id = editingEx.id;
+      S.exercises = S.exercises.filter(e => e.id !== id); S.order = S.order.filter(x => x !== id);
+      S.sessions.forEach(s => Object.keys(s.items).forEach(k => { if (itemExId(k) === id) delete s.items[k]; }));
+      save(); render();
+    }
+    return;
+  }
+  if (rv !== "ok") return;
+  const rmin = parseInt(f.rmin.value) || 10, rmax = Math.max(rmin, parseInt(f.rmax.value) || 12);
+  if (editingEx) {
+    Object.assign(editingEx, { name: f.name.value.trim(), en: f.en.value.trim(), section: f.section.value, rmin, rmax });
+  } else {
+    const ex = { id: uid(), name: f.name.value.trim(), en: f.en.value.trim(), section: f.section.value, rmin, rmax,
+      machines: [{ id: uid(), name: f.machine.value.trim() || "—" }] };
+    S.exercises.push(ex); S.order.push(ex.id);           // нова вправа — в кінець списку
+    const s = curSession();
+    if (s) { getItem(s, ex.id, true); }
+    toast("Вправу додано в кінець списку");
+  }
+  save(); render();
+  if (!editingEx) setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }), 50);
+});
+
+function setHdrVar() { document.documentElement.style.setProperty("--hdr", document.getElementById("hdr").offsetHeight + 6 + "px"); }
+
+/* ================= REST TIMER ================= */
+const Timer = (() => {
+  const box = document.getElementById("timer"), tv = document.getElementById("tv"), bar = document.getElementById("tbar");
+  let end = 0, total = 0, iv = null, ac = null, rang = false;
+  function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
+  function beep() {
+    if (!ac) return;
+    const t0 = ac.currentTime;
+    [0, .35, .7].forEach((dt, k) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = k === 2 ? 1320 : 880;
+      g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.6, t0 + dt + .02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + .28);
+      o.connect(g).connect(ac.destination); o.start(t0 + dt); o.stop(t0 + dt + .3);
+    });
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+  }
+  function tick() {
+    const left = Math.round((end - Date.now()) / 1000);
+    const a = Math.abs(left);
+    tv.textContent = (left < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
+    bar.style.width = Math.max(0, Math.min(100, (left / total) * 100)) + "%";
+    box.classList.toggle("ending", left <= 10 && left > 0);
+    box.classList.toggle("over", left <= 0);
+    if (left <= 0 && !rang) { rang = true; beep(); }
+    if (left < -120) stop();
+  }
+  function start(sec) { audio(); end = Date.now() + sec * 1000; total = sec; rang = false; box.classList.remove("hidden"); clearInterval(iv); iv = setInterval(tick, 250); tick(); }
+  function add(sec) { audio(); if (Date.now() > end) { end = Date.now(); total = 0; } end += sec * 1000; total += sec; rang = false; tick(); }
+  function stop() { clearInterval(iv); box.classList.add("hidden"); }
+  document.getElementById("t30").onclick = () => add(30);
+  document.getElementById("t60").onclick = () => add(60);
+  document.getElementById("tx").onclick = stop;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !box.classList.contains("hidden")) tick(); });
+  return { start };
+})();
+
+/* ================= GOOGLE SHEETS SYNC ================= */
+let syncState = "idle", syncMsg = "", flushT = null;
+function rowsFor(s, key, p) {
+  const it = s.items[key]; if (!it) return [];
+  const ex = exById(itemExId(key));
+  return it[p].map((st, i) => ({
+    key: [s.date, ex.name, machName(ex, it.m), p, i + 1].join("|"),
+    date: s.date, type: s.type, exercise: ex.name, en: ex.en, section: ex.section,
+    machine: machName(ex, it.m), person: p, set: i + 1,
+    weight: st.w, reps: st.r, done: !!st.done, updated: new Date().toISOString()
+  }));
+}
+function commit(s, key, p, quiet) {
+  save();
+  if (!S.settings.scriptUrl) { updateSyncUI(); return; }
+  for (const r of rowsFor(s, key, p)) S.queue[r.key] = r;
+  save(); scheduleFlush(quiet ? 900 : 300);
+}
+function queueSession(s, meta) {
+  if (!S.settings.scriptUrl) return;
+  for (const k of Object.keys(s.items)) for (const p of PEOPLE) for (const r of rowsFor(s, k, p)) if (r.weight != null || r.reps != null) S.queue[r.key] = r;
+  if (meta) S.queue["__session|" + s.date] = { key: "__session|" + s.date, kind: "session", date: s.date, type: s.type };
+  save(); scheduleFlush(300);
+}
+function scheduleFlush(ms) { clearTimeout(flushT); flushT = setTimeout(flush, ms); updateSyncUI(); }
+let inFlight = false, failCount = 0;
+async function flush() {
+  if (inFlight) { scheduleFlush(1500); return; }          // не шлемо паралельно — чекаємо відповіді
+  const url = S.settings.scriptUrl; const rows = Object.values(S.queue);
+  if (!url || !rows.length) { updateSyncUI(); return; }
+  if (!navigator.onLine) { syncState = "offline"; updateSyncUI(); return; }
+  syncState = "busy"; updateSyncUI(); inFlight = true;
+  const batch = rows.slice(0, 250);
+  try {
+    const res = await fetch(url, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ rows: batch }) });
+    const j = await res.json().catch(() => ({ ok: res.ok }));
+    if (!j.ok) throw new Error(j.error || ("HTTP " + res.status));
+    for (const r of batch) if (S.queue[r.key] && S.queue[r.key].updated === r.updated) delete S.queue[r.key];
+    S.settings.lastSync = new Date().toISOString(); syncState = "ok"; syncMsg = "";
+    save(); failCount = 0; inFlight = false;
+    if (Object.keys(S.queue).length) scheduleFlush(200);
+  } catch (e) {
+    inFlight = false; failCount++;
+    syncState = "err"; syncMsg = String(e.message || e);
+    clearTimeout(flushT); flushT = setTimeout(flush, Math.min(120000, 10000 * 2 ** (failCount - 1)));   // 10с, 20с, 40с… до 2 хв
+  }
+  updateSyncUI();
+}
+window.addEventListener("online", () => scheduleFlush(100));
+function syncLabel() {
+  const n = Object.keys(S.queue).length;
+  if (!S.settings.scriptUrl) return ["", "Не підключено"];
+  if (syncState === "busy") return ["busy", "Синхронізація…"];
+  if (syncState === "err") return ["err", "Помилка" + (n ? ` · ${n}` : "")];
+  if (!navigator.onLine || syncState === "offline") return ["err", `Офлайн · ${n} в черзі`];
+  if (n) return ["busy", `В черзі: ${n}`];
+  return ["ok", "Синхронізовано"];
+}
+function updateSyncUI() {
+  const [c, t] = syncLabel();
+  document.getElementById("syncDot").className = "dot " + c;
+  document.getElementById("syncText").textContent = t;
+  if (tab === "sheets") { const b = document.getElementById("bigStatus"); if (b) b.innerHTML = `<span class="dot ${c}"></span>${t}`; }
+}
+
+function renderSheets() {
+  const el = document.getElementById("tab-sheets"); const st = S.settings;
+  const [c, t] = syncLabel();
+  el.innerHTML = `
+  <div class="card stack">
+    <div class="big-status" id="bigStatus"><span class="dot ${c}"></span>${t}</div>
+    <div class="kv">Остання синхронізація: ${st.lastSync ? new Date(st.lastSync).toLocaleString("uk-UA") : "—"}${syncMsg ? `<br>Помилка: ${esc(syncMsg)}` : ""}</div>
+    <a class="linkbtn" href="${esc(st.sheetUrl || DEFAULT_SHEET)}" target="_blank" rel="noopener">📄 Відкрити таблицю workout_test</a>
+    <button class="btn" id="pushAll" style="width:100%">⇪ Надіслати всю історію в таблицю</button>
+  </div>
+  <div class="card stack">
+    <div class="field"><label>URL веб-застосунку Apps Script</label><input class="inp" id="urlIn" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(st.scriptUrl)}" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>Посилання на таблицю</label><input class="inp" id="sheetIn" value="${esc(st.sheetUrl)}" autocapitalize="off" autocorrect="off"></div>
+    <button class="btn pri" id="saveUrl" style="width:100%">Зберегти і перевірити з'єднання</button>
+  </div>
+  <div class="card">
+    <b>Як підключити (один раз)</b>
+    <ol class="steps">
+      <li>Відкрийте таблицю → <i>Файл → Зберегти як Google Таблиці</i> (xlsx не підтримує скрипти). Вставте нове посилання вище.</li>
+      <li>У новій таблиці: <i>Розширення → Apps Script</i>, вставте код з файлу <code>apps-script.gs</code>, збережіть.</li>
+      <li><i>Розгорнути → Нове розгортання → Веб-застосунок</i>: «Виконувати як: я», «Доступ: усі». Скопіюйте URL <code>…/exec</code> у поле вище.</li>
+      <li>Натисніть «Надіслати всю історію». Далі кожна зміна ваги, повторень чи галочки йде в таблицю автоматично.</li>
+    </ol>
+  </div>
+  <div class="card stack">
+    <b>Резервна копія</b>
+    <div class="row2"><button class="btn" id="expBtn">⬇ Експорт JSON</button><button class="btn" id="impBtn">⬆ Імпорт JSON</button></div>
+    <input type="file" id="impFile" accept="application/json" class="hidden">
+    <button class="btn danger" id="resetBtn" style="width:100%">Скинути до даних з таблиці</button>
+  </div>`;
+  document.getElementById("saveUrl").onclick = async () => {
+    st.scriptUrl = document.getElementById("urlIn").value.trim();
+    st.sheetUrl = document.getElementById("sheetIn").value.trim() || DEFAULT_SHEET;
+    save();
+    if (!st.scriptUrl) { renderSheets(); updateSyncUI(); return; }
+    try { const r = await fetch(st.scriptUrl + (st.scriptUrl.includes("?") ? "&" : "?") + "ping=1", { credentials: "omit" }); const j = await r.json(); toast(j.ok ? "✅ З'єднання працює" : "⚠️ " + (j.error || "Немає відповіді")); syncState = j.ok ? "ok" : "err"; }
+    catch (e) { toast("⚠️ Не вдалося з'єднатися"); syncState = "err"; syncMsg = String(e.message || e); }
+    renderSheets(); updateSyncUI(); scheduleFlush(100);
+  };
+  document.getElementById("pushAll").onclick = () => {
+    if (!st.scriptUrl) return toast("Спочатку вкажіть URL Apps Script");
+    S.sessions.forEach(s => queueSession(s, true)); toast(`У черзі: ${Object.keys(S.queue).length} записів`);
+  };
+  document.getElementById("expBtn").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }));
+    a.download = `gym-duo-${today()}.json`; a.click();
+  };
+  document.getElementById("impBtn").onclick = () => document.getElementById("impFile").click();
+  document.getElementById("impFile").onchange = async e => {
+    try { const j = JSON.parse(await e.target.files[0].text()); if (!j.exercises) throw 0; S = j; save(); toast("Дані відновлено"); render(); } catch (_) { toast("Невірний файл"); }
+  };
+  document.getElementById("resetBtn").onclick = () => {
+    if (!confirm("Видалити всі введені в застосунку дані і завантажити заново дані з таблиці?")) return;
+    const keep = S.settings; S = seed(); S.settings = { ...S.settings, scriptUrl: keep.scriptUrl, sheetUrl: keep.sheetUrl }; save(); toast("Скинуто"); render(); updateSyncUI();
+  };
+}
+
+/* ================= PROGRESS (charts) ================= */
+let progFilter = "all";
+function series(exId, machId, person) {
+  const pts = [];
+  for (const s of S.sessions) for (const [k, it] of Object.entries(s.items)) {
+    if (itemExId(k) !== exId || it.m !== machId) continue;
+    const sets = it[person].filter(x => x && x.w != null);
+    if (!sets.length) continue;
+    const w = Math.max(...sets.map(x => x.w));
+    const reps = sets.filter(x => x.w === w).map(x => x.r).filter(r => r != null);
+    pts.push({ date: s.date, w, r: reps.length ? Math.max(...reps) : null, vol: sets.reduce((a, x) => a + x.w * (x.r || 0), 0) });
+  }
+  return pts.sort((a, b) => a.date.localeCompare(b.date));
+}
+function renderProgress() {
+  const el = document.getElementById("tab-progress");
+  const F = [["all", "Усі"], ["upper", "Верх"], ["lower", "Низ"], ["abs", "Прес"]];
+  let h = `<div class="pfilter">${F.map(([k, l]) => `<button class="chip ${progFilter === k ? "on" : ""}" data-pf="${k}">${l}</button>`).join("")}</div>`;
+  const charts = [];
+  for (const exId of S.order) {
+    const ex = exById(exId); if (!ex || (progFilter !== "all" && ex.section !== progFilter)) continue;
+    for (const m of ex.machines) {
+      const U = series(ex.id, m.id, "ULAHA"), M = series(ex.id, m.id, "MIRA");
+      if (!U.length && !M.length) continue;
+      if (![...U, ...M].some(p => p.w > 0)) continue;   // вправи без ваги (напр. 0 кг) — без графіка ваги
+      charts.push({ ex, m, U, M });
+    }
+  }
+  if (!charts.length) h += `<div class="card empty">Ще немає даних для графіків.</div>`;
+  charts.forEach((c, i) => {
+    const d = (arr) => arr.length ? arr[arr.length - 1].w - arr[0].w : null;
+    const dU = d(c.U), dM = d(c.M);
+    const dates = [...new Set([...c.U, ...c.M].map(p => p.date))].sort();
+    h += `<div class="card">
+      <div class="ch-title">${esc(c.ex.name)}</div>
+      <div class="ch-sub">${esc(c.m.name)} · макс. вага за тренування, кг</div>
+      <div class="legend"><span><i style="background:var(--u-chart)"></i>ULAHA</span><span><i style="background:var(--m-chart)"></i>MIRA</span></div>
+      <div class="chart" id="ch${i}"></div>
+      <div class="delta">
+        <div>ULAHA<b>${c.U.length ? fmt(c.U[c.U.length - 1].w) + " кг" : "—"}</b>${dU != null ? (dU >= 0 ? "+" : "") + fmt(dU) + " кг з " + fmtDate(c.U[0].date).slice(0, 5) : ""}</div>
+        <div>MIRA<b>${c.M.length ? fmt(c.M[c.M.length - 1].w) + " кг" : "—"}</b>${dM != null ? (dM >= 0 ? "+" : "") + fmt(dM) + " кг з " + fmtDate(c.M[0].date).slice(0, 5) : ""}</div>
+      </div>
+      <details class="tbl"><summary>Таблиця значень</summary><table><tr><th>Дата</th><th>ULAHA</th><th>MIRA</th></tr>
+        ${dates.map(dt => { const u = c.U.find(p => p.date === dt), mm = c.M.find(p => p.date === dt);
+          return `<tr><td>${fmtDate(dt)}</td><td>${u ? fmt(u.w) + "×" + (u.r ?? "–") : "–"}</td><td>${mm ? fmt(mm.w) + "×" + (mm.r ?? "–") : "–"}</td></tr>`; }).join("")}
+      </table></details>
+    </div>`;
+  });
+  el.innerHTML = h;
+  el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { progFilter = b.dataset.pf; renderProgress(); });
+  charts.forEach((c, i) => drawChart(document.getElementById("ch" + i), c));
+}
+function drawChart(host, c) {
+  const W = 340, H = 180, L = 34, R = 14, T = 14, B = 26;
+  const all = [...c.U, ...c.M];
+  const t = d => new Date(d + "T00:00:00").getTime();
+  let x0 = Math.min(...all.map(p => t(p.date))), x1 = Math.max(...all.map(p => t(p.date)));
+  if (x0 === x1) { x0 -= 864e5 * 3; x1 += 864e5 * 3; }
+  const maxW = Math.max(...all.map(p => p.w));
+  const step = maxW <= 20 ? 5 : maxW <= 50 ? 10 : 20;
+  const yMax = Math.ceil((maxW * 1.08) / step) * step || step;
+  const X = v => L + (t(v) - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - v / yMax) * (H - T - B);
+  let g = "";
+  for (let v = 0; v <= yMax; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2a34" stroke-width="1"/><text x="${L - 6}" y="${Y(v) + 4}" fill="#7c7c8a" font-size="10" text-anchor="end">${v}</text>`;
+  const dates = [...new Set(all.map(p => p.date))].sort();
+  const lab = dates.length <= 4 ? dates : [dates[0], dates[Math.floor(dates.length / 2)], dates[dates.length - 1]];
+  lab.forEach(d => g += `<text x="${X(d)}" y="${H - 6}" fill="#7c7c8a" font-size="10" text-anchor="middle">${fmtDate(d).slice(0, 5)}</text>`);
+  const line = (pts, col) => pts.length ? `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => X(p.date) + "," + Y(p.w)).join(" ")}"/>` +
+    pts.map(p => `<circle cx="${X(p.date)}" cy="${Y(p.w)}" r="4" fill="${col}" stroke="#16161c" stroke-width="2"/>`).join("") : "";
+  const lastLbl = (pts, col, dy) => { if (!pts.length) return ""; const p = pts[pts.length - 1]; return `<text x="${Math.min(X(p.date), W - R)}" y="${Y(p.w) + dy}" fill="#b4b4c0" font-size="11" font-weight="700" text-anchor="end">${fmt(p.w)}</text>`; };
+  const uLast = c.U[c.U.length - 1], mLast = c.M[c.M.length - 1];
+  const uAbove = !mLast || !uLast || uLast.w >= mLast.w;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Графік ваги">${g}
+    <line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#555" stroke-width="1" visibility="hidden"/>
+    ${line(c.M, "#17a0b8")}${line(c.U, "#e85566")}
+    ${lastLbl(c.U, "#e85566", uAbove ? -9 : 16)}${lastLbl(c.M, "#17a0b8", uAbove ? 16 : -9)}
+    <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" class="hit"/></svg><div class="tip hidden"></div>`;
+  const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), xh = host.querySelector(".xh");
+  const show = ev => {
+    const r = svg.getBoundingClientRect(); const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * W;
+    let best = dates[0]; for (const d of dates) if (Math.abs(X(d) - px) < Math.abs(X(best) - px)) best = d;
+    xh.setAttribute("x1", X(best)); xh.setAttribute("x2", X(best)); xh.setAttribute("visibility", "visible");
+    const u = c.U.find(p => p.date === best), m = c.M.find(p => p.date === best);
+    tip.innerHTML = `<div style="color:#b4b4c0;margin-bottom:3px">${fmtDate(best)}</div>` +
+      `<div class="r"><i style="background:#e85566"></i>ULAHA: <b>${u ? fmt(u.w) + " кг × " + (u.r ?? "–") : "—"}</b></div>` +
+      `<div class="r"><i style="background:#17a0b8"></i>MIRA: <b>${m ? fmt(m.w) + " кг × " + (m.r ?? "–") : "—"}</b></div>`;
+    tip.classList.remove("hidden");
+    const left = Math.max(70, Math.min(r.width - 70, X(best) / W * r.width));
+    tip.style.left = left + "px"; tip.style.top = "6px";
+  };
+  const hide = () => { tip.classList.add("hidden"); xh.setAttribute("visibility", "hidden"); };
+  svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show); svg.addEventListener("pointerleave", hide);
+}
+
+/* ================= START ================= */
+window.addEventListener("resize", setHdrVar);
+updateSyncUI(); render(); setHdrVar();
+if (S.settings.scriptUrl && Object.keys(S.queue).length) scheduleFlush(500);
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
