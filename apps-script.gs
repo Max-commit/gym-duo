@@ -24,7 +24,47 @@ const TYPE_COLORS = { 'Full body': '#b6d7a8', 'Upper body': '#b4a7d6', 'Lower bo
 const WHO_COLORS = { MIRA: '#f4cccc', ULAHA: '#cfe2f3' };
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'pull') return json_({ ok: true, sessions: readGrid_(ss_()) });
   return json_({ ok: true, sheet: ss_().getName() });
+}
+
+/* ---------- Читання сітки «Full program» (для дописаних вручну даних) ---------- */
+function readGrid_(ss) {
+  const sh = ss.getSheetByName(GRID_SHEET) || ss.getSheets()[0];
+  const tz = ss.getSpreadsheetTimeZone();
+  const last = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (last <= ROW_WHO || lastCol < FIRST_DATA_COL) return [];
+  const V = sh.getRange(1, 1, last, lastCol).getValues();
+  const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
+  // рядки тренажерів: мітка в колонці D (не «повторення»), повторення — рядок нижче
+  const machines = []; let ex = null;
+  for (let r = ROW_WHO; r < last - 1; r++) {
+    if (V[r][1] !== '') ex = { name: String(V[r][1]).trim(), en: String(V[r][2] || '').trim() };
+    const label = String(V[r][3] || '').trim();
+    if (ex && label && label.toLowerCase() !== 'повторення') machines.push({ r, ex, machine: label.replace(/^\(/, '') });
+  }
+  const sessions = [];
+  for (let c = FIRST_DATA_COL - 1; c < lastCol; c++) {
+    const dv = V[ROW_DATE - 1][c];
+    if (dv === '' || dv == null) continue;
+    const date = dateKey_(dv, tz);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const s = { date, type: String(V[ROW_TYPE - 1][c] || '').trim(), entries: [] };
+    [0, 3].forEach(o => {
+      let person = String(V[ROW_WHO - 1][c + o] || '').trim().toUpperCase();
+      if (person !== 'MIRA' && person !== 'ULAHA') person = o === 0 ? 'MIRA' : 'ULAHA';
+      machines.forEach(m => {
+        const sets = [0, 1, 2].map(i => {
+          if (c + o + i >= lastCol) return null;
+          const w = num(V[m.r][c + o + i]), rp = num(V[m.r + 1][c + o + i]);
+          return (w == null && rp == null) ? null : [w, rp];
+        });
+        if (sets.some(x => x)) s.entries.push({ exercise: m.ex.name, en: m.ex.en, machine: m.machine, person, sets });
+      });
+    });
+    sessions.push(s);
+  }
+  return sessions;
 }
 
 function doPost(e) {

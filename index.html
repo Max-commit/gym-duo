@@ -622,6 +622,57 @@ async function flush() {
   updateSyncUI();
 }
 window.addEventListener("online", () => scheduleFlush(100));
+/* ---- Завантаження з таблиці: дані, дописані вручну, потрапляють у застосунок ---- */
+const normName = s => String(s || "").toLowerCase().replace(/[^a-zа-яіїєґ0-9]/gi, "");
+function normType(t) { const n = normName(t); return TYPES.find(x => normName(x) === n) || (n.includes("lower") ? "Lower body" : n.includes("upper") ? "Upper body" : "Full body"); }
+let pulling = false;
+async function pullFromSheet(manual) {
+  const url = S.settings.scriptUrl;
+  if (!url || pulling || !navigator.onLine) { if (manual && !url) toast("Спочатку вкажіть URL Apps Script"); return; }
+  pulling = true; if (manual) toast("Завантажую з таблиці…");
+  try {
+    const res = await fetch(url + (url.includes("?") ? "&" : "?") + "action=pull", { credentials: "omit" });
+    const j = await res.json();
+    if (!j.ok || !Array.isArray(j.sessions)) throw new Error(j.error || "Скрипт не підтримує завантаження — оновіть apps-script.gs");
+    let changed = 0, newSessions = 0;
+    const pendingKeys = new Set(Object.keys(S.queue));
+    for (const ps of j.sessions) {
+      if (!ps.entries.length) continue;
+      let s = S.sessions.find(x => x.date === ps.date);
+      if (!s) { s = { id: uid(), date: ps.date, type: normType(ps.type), items: {} }; S.sessions.push(s); newSessions++; }
+      for (const e of ps.entries) {
+        let ex = S.exercises.find(x => normName(x.name) === normName(e.exercise) && x.machines.some(m => normName(m.name) === normName(e.machine)))
+              || S.exercises.find(x => normName(x.name) === normName(e.exercise));
+        if (!ex) {
+          ex = { id: uid(), name: e.exercise, en: e.en || "", section: s.type === "Lower body" ? "lower" : "upper", rmin: 10, rmax: 12, machines: [] };
+          S.exercises.push(ex); S.order.push(ex.id);
+        }
+        let m = ex.machines.find(x => normName(x.name) === normName(e.machine));
+        if (!m) { m = { id: uid(), name: e.machine }; ex.machines.push(m); }
+        let key = Object.keys(s.items).find(k => itemExId(k) === ex.id && s.items[k].m === m.id);
+        if (!key) { key = s.items[ex.id] ? ex.id + "@" + m.id : ex.id; s.items[key] = { m: m.id, ULAHA: emptySets(), MIRA: emptySets() }; }
+        const it = s.items[key], p = e.person;
+        if (!it[p]) continue;
+        // не чіпаємо те, що ще не відправлено з телефона
+        if ([1, 2, 3].some(n => pendingKeys.has([s.date, ex.name, m.name, p, n].join("|")))) continue;
+        e.sets.forEach((v, i) => {
+          if (!v || i >= SETS) return;
+          const cur = it[p][i];
+          if (cur.w !== v[0] || cur.r !== v[1]) { it[p][i] = { w: v[0], r: v[1], done: true }; changed++; }
+        });
+      }
+    }
+    S.sessions.sort((a, b) => a.date.localeCompare(b.date));
+    S.settings.lastPull = new Date().toISOString();
+    save();
+    if (changed || newSessions) { toast(`⇩ З таблиці: ${changed} підходів${newSessions ? `, нових тренувань: ${newSessions}` : ""}`); render(); }
+    else if (manual) toast("✅ Застосунок і таблиця збігаються");
+  } catch (e) {
+    if (manual) toast("⚠️ " + (e.message || e));
+  } finally { pulling = false; }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pullFromSheet(false); });
+
 function syncLabel() {
   const n = Object.keys(S.queue).length;
   if (!S.settings.scriptUrl) return ["", "Не підключено"];
@@ -646,6 +697,7 @@ function renderSheets() {
     <div class="big-status" id="bigStatus"><span class="dot ${c}"></span>${t}</div>
     <div class="kv">Остання синхронізація: ${st.lastSync ? new Date(st.lastSync).toLocaleString("uk-UA") : "—"}${syncMsg ? `<br>Помилка: ${esc(syncMsg)}` : ""}</div>
     <a class="linkbtn" href="${esc(st.sheetUrl || DEFAULT_SHEET)}" target="_blank" rel="noopener">📄 Відкрити таблицю workout_test</a>
+    <button class="btn" id="pullAll" style="width:100%">⇩ Завантажити дані з таблиці</button>
     <button class="btn" id="pushAll" style="width:100%">⇪ Надіслати всю історію в таблицю</button>
   </div>
   <div class="card stack">
@@ -677,6 +729,7 @@ function renderSheets() {
     catch (e) { toast("⚠️ Не вдалося з'єднатися"); syncState = "err"; syncMsg = String(e.message || e); }
     renderSheets(); updateSyncUI(); scheduleFlush(100);
   };
+  document.getElementById("pullAll").onclick = () => pullFromSheet(true);
   document.getElementById("pushAll").onclick = () => {
     if (!st.scriptUrl) return toast("Спочатку вкажіть URL Apps Script");
     S.sessions.forEach(s => queueSession(s, true)); toast(`У черзі: ${Object.keys(S.queue).length} записів`);
@@ -794,6 +847,7 @@ function drawChart(host, c) {
 window.addEventListener("resize", setHdrVar);
 updateSyncUI(); render(); setHdrVar();
 if (S.settings.scriptUrl && Object.keys(S.queue).length) scheduleFlush(500);
+setTimeout(() => pullFromSheet(false), 800);   // при відкритті — підтягнути дописане вручну
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
