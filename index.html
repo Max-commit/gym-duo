@@ -454,7 +454,7 @@ function bindCards(s) {
         if (st.done) { Timer.start(REST); if (navigator.vibrate) navigator.vibrate(30); }
       }
       wIn.value = fmt(st.w); rIn.value = st.r ?? "";
-      commit(s, key, p);
+      commit(s, key, p, false, i);
     });
     // ручне введення
     card.addEventListener("input", e => {
@@ -463,7 +463,7 @@ function bindCards(s) {
       const it = getItem(s, key, true);
       if (f === "w") e.target.value = e.target.value.replace(/[^0-9.,]/g, "");
       it[p][i][f] = f === "r" ? (parseNum(e.target.value) != null ? Math.round(parseNum(e.target.value)) : null) : parseNum(e.target.value);
-      commit(s, key, p, true);
+      commit(s, key, p, true, i);
     });
     // при натисканні на порожнє поле — підставити минуле значення
     card.addEventListener("focusin", e => {
@@ -471,7 +471,7 @@ function bindCards(s) {
       const ph = e.target.placeholder; if (!ph || !/\d/.test(ph)) return;
       e.target.value = ph;
       const p = e.target.closest(".col").dataset.p, i = +e.target.closest(".set").dataset.i;
-      getItem(s, key, true)[p][i][f] = parseNum(ph); commit(s, key, p, true);
+      getItem(s, key, true)[p][i][f] = parseNum(ph); commit(s, key, p, true, i);
       setTimeout(() => { try { e.target.select(); } catch (_) {} }, 0);
     });
     card.querySelector('[data-act="mach"]').addEventListener("change", e => {
@@ -585,10 +585,11 @@ function rowsFor(s, key, p) {
     weight: st.w, reps: st.r, done: !!st.done, updated: new Date().toISOString()
   }));
 }
-function commit(s, key, p, quiet) {
+function commit(s, key, p, quiet, idx) {
   save();
   if (!S.settings.scriptUrl) { updateSyncUI(); return; }
-  for (const r of rowsFor(s, key, p)) S.queue[r.key] = r;
+  // idx — номер зміненого підходу: шлемо лише його, щоб не затерти чужі свіжіші дані
+  for (const r of rowsFor(s, key, p)) if (idx == null || r.set === idx + 1) S.queue[r.key] = r;
   save(); scheduleFlush(quiet ? 900 : 300);
 }
 function queueSession(s, meta) {
@@ -626,9 +627,10 @@ window.addEventListener("online", () => scheduleFlush(100));
 const normName = s => String(s || "").toLowerCase().replace(/[^a-zа-яіїєґ0-9]/gi, "");
 function normType(t) { const n = normName(t); return TYPES.find(x => normName(x) === n) || (n.includes("lower") ? "Lower body" : n.includes("upper") ? "Upper body" : "Full body"); }
 let pulling = false;
-async function pullFromSheet(manual) {
+async function pullFromSheet(manual, wait) {
   const url = S.settings.scriptUrl;
-  if (!url || pulling || !navigator.onLine) { if (manual && !url) toast("Спочатку вкажіть URL Apps Script"); return; }
+  if (wait) while (pulling) await new Promise(r => setTimeout(r, 200));
+  if (!url || pulling || !navigator.onLine) { if (manual && !url) toast("Спочатку вкажіть URL Apps Script"); return false; }
   pulling = true; if (manual) toast("Завантажую з таблиці…");
   try {
     const res = await fetch(apiUrl("action=pull"), { credentials: "omit" });
@@ -665,12 +667,31 @@ async function pullFromSheet(manual) {
     S.sessions.sort((a, b) => a.date.localeCompare(b.date));
     S.settings.lastPull = new Date().toISOString();
     save();
-    if (changed || newSessions) { toast(`⇩ З таблиці: ${changed} підходів${newSessions ? `, нових тренувань: ${newSessions}` : ""}`); render(); }
+    if (changed || newSessions) { toast(`⇩ З таблиці: ${changed} підходів${newSessions ? `, нових тренувань: ${newSessions}` : ""}`); safeRender(); }
     else if (manual) toast("✅ Застосунок і таблиця збігаються");
+    return true;
   } catch (e) {
     if (manual) toast("⚠️ " + (e.message || e));
+    return false;
   } finally { pulling = false; }
 }
+// не перемальовуємо екран, поки людина друкує в полі — оновимо, щойно вийде з поля
+let renderPending = false;
+function safeRender() {
+  const a = document.activeElement;
+  if (a && (a.tagName === "INPUT" || a.tagName === "SELECT") && !document.getElementById("exDlg").open) { renderPending = true; return; }
+  if (document.getElementById("exDlg").open) { renderPending = true; return; }
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+}
+document.addEventListener("focusout", () => setTimeout(() => {
+  const a = document.activeElement;
+  if (renderPending && !(a && (a.tagName === "INPUT" || a.tagName === "SELECT"))) { renderPending = false; safeRender(); }
+}, 300));
+document.getElementById("exDlg").addEventListener("close", () => { if (renderPending) { renderPending = false; setTimeout(safeRender, 50); } });
+setInterval(() => {   // запасна перевірка: відкладене оновлення, щойно жодне поле не активне
+  const a = document.activeElement;
+  if (renderPending && !(a && (a.tagName === "INPUT" || a.tagName === "SELECT")) && !document.getElementById("exDlg").open) { renderPending = false; safeRender(); }
+}, 1500);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pullFromSheet(false); });
 
 // адреса скрипту + секретний ключ (ключ зберігається лише на цьому пристрої)
@@ -737,8 +758,11 @@ function renderSheets() {
     renderSheets(); updateSyncUI(); scheduleFlush(100);
   };
   document.getElementById("pullAll").onclick = () => pullFromSheet(true);
-  document.getElementById("pushAll").onclick = () => {
+  document.getElementById("pushAll").onclick = async () => {
     if (!st.scriptUrl) return toast("Спочатку вкажіть URL Apps Script");
+    // спершу забираємо свіжі дані з таблиці, щоб не перезаписати їх старими
+    const okPull = await pullFromSheet(false, true);
+    if (!okPull) return toast("⚠️ Не вдалося прочитати таблицю — історію не надіслано, щоб не затерти дані");
     S.sessions.forEach(s => queueSession(s, true)); toast(`У черзі: ${Object.keys(S.queue).length} записів`);
   };
   document.getElementById("expBtn").onclick = () => {
@@ -855,6 +879,8 @@ window.addEventListener("resize", setHdrVar);
 updateSyncUI(); render(); setHdrVar();
 if (S.settings.scriptUrl && Object.keys(S.queue).length) scheduleFlush(500);
 setTimeout(() => pullFromSheet(false), 800);   // при відкритті — підтягнути дописане вручну
+// автооновлення: кожні 30 с, поки застосунок відкритий, — бачимо записи другої людини
+setInterval(() => { if (!document.hidden) pullFromSheet(false); }, 30000);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
