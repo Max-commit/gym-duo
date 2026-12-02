@@ -607,7 +607,7 @@ async function flush() {
   syncState = "busy"; updateSyncUI(); inFlight = true;
   const batch = rows.slice(0, 250);
   try {
-    const res = await fetch(url, { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ rows: batch }) });
+    const res = await fetch(apiUrl(), { method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ rows: batch }) });
     const j = await res.json().catch(() => ({ ok: res.ok }));
     if (!j.ok) throw new Error(j.error || ("HTTP " + res.status));
     for (const r of batch) if (S.queue[r.key] && S.queue[r.key].updated === r.updated) delete S.queue[r.key];
@@ -631,7 +631,7 @@ async function pullFromSheet(manual) {
   if (!url || pulling || !navigator.onLine) { if (manual && !url) toast("Спочатку вкажіть URL Apps Script"); return; }
   pulling = true; if (manual) toast("Завантажую з таблиці…");
   try {
-    const res = await fetch(url + (url.includes("?") ? "&" : "?") + "action=pull", { credentials: "omit" });
+    const res = await fetch(apiUrl("action=pull"), { credentials: "omit" });
     const j = await res.json();
     if (!j.ok || !Array.isArray(j.sessions)) throw new Error(j.error || "Скрипт не підтримує завантаження — оновіть apps-script.gs");
     let changed = 0, newSessions = 0;
@@ -673,6 +673,11 @@ async function pullFromSheet(manual) {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pullFromSheet(false); });
 
+// адреса скрипту + секретний ключ (ключ зберігається лише на цьому пристрої)
+function apiUrl(extra) {
+  const u = S.settings.scriptUrl, q = [extra, S.settings.key ? "key=" + encodeURIComponent(S.settings.key) : ""].filter(Boolean).join("&");
+  return q ? u + (u.includes("?") ? "&" : "?") + q : u;
+}
 function syncLabel() {
   const n = Object.keys(S.queue).length;
   if (!S.settings.scriptUrl) return ["", "Не підключено"];
@@ -702,6 +707,7 @@ function renderSheets() {
   </div>
   <div class="card stack">
     <div class="field"><label>URL веб-застосунку Apps Script</label><input class="inp" id="urlIn" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(st.scriptUrl)}" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>Секретний ключ</label><input class="inp" id="keyIn" placeholder="той самий, що в SECRET у скрипті" value="${esc(st.key || "")}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
     <div class="field"><label>Посилання на таблицю</label><input class="inp" id="sheetIn" value="${esc(st.sheetUrl)}" autocapitalize="off" autocorrect="off"></div>
     <button class="btn pri" id="saveUrl" style="width:100%">Зберегти і перевірити з'єднання</button>
   </div>
@@ -722,10 +728,11 @@ function renderSheets() {
   </div>`;
   document.getElementById("saveUrl").onclick = async () => {
     st.scriptUrl = document.getElementById("urlIn").value.trim();
+    st.key = document.getElementById("keyIn").value.trim();
     st.sheetUrl = document.getElementById("sheetIn").value.trim() || DEFAULT_SHEET;
     save();
     if (!st.scriptUrl) { renderSheets(); updateSyncUI(); return; }
-    try { const r = await fetch(st.scriptUrl + (st.scriptUrl.includes("?") ? "&" : "?") + "ping=1", { credentials: "omit" }); const j = await r.json(); toast(j.ok ? "✅ З'єднання працює" : "⚠️ " + (j.error || "Немає відповіді")); syncState = j.ok ? "ok" : "err"; }
+    try { const r = await fetch(apiUrl("ping=1"), { credentials: "omit" }); const j = await r.json(); toast(j.ok ? "✅ З'єднання працює" : "⚠️ " + (j.error || "Немає відповіді")); syncState = j.ok ? "ok" : "err"; }
     catch (e) { toast("⚠️ Не вдалося з'єднатися"); syncState = "err"; syncMsg = String(e.message || e); }
     renderSheets(); updateSyncUI(); scheduleFlush(100);
   };

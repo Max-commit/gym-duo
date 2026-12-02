@@ -17,6 +17,11 @@
 const SHEET_ID = '1P4jvsFukPg9GKyjyz_39KIvKc4ouBUKSkvEyjtrWpFw';
 function ss_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive(); }
 
+// Секретний ключ: впишіть той самий ключ у застосунку (вкладка Google Sheets → «Секретний ключ»).
+// Без правильного ключа скрипт нічого не читає і не записує.
+const SECRET = '';
+function authorized_(e) { return !SECRET || (e && e.parameter && e.parameter.key === SECRET); }
+
 const GRID_SHEET = 'Full program';
 const LOG_SHEET = 'App Log';
 const ROW_DATE = 3, ROW_NUM = 4, ROW_TYPE = 5, ROW_WHO = 6, FIRST_DATA_COL = 5; // E
@@ -24,6 +29,7 @@ const TYPE_COLORS = { 'Full body': '#b6d7a8', 'Upper body': '#b4a7d6', 'Lower bo
 const WHO_COLORS = { MIRA: '#f4cccc', ULAHA: '#cfe2f3' };
 
 function doGet(e) {
+  if (!authorized_(e)) return json_({ ok: false, error: 'Невірний ключ' });
   if (e && e.parameter && e.parameter.action === 'pull') return json_({ ok: true, sessions: readGrid_(ss_()) });
   return json_({ ok: true, sheet: ss_().getName() });
 }
@@ -68,6 +74,7 @@ function readGrid_(ss) {
 }
 
 function doPost(e) {
+  if (!authorized_(e)) return json_({ ok: false, error: 'Невірний ключ' });
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(90000)) return json_({ ok: false, error: 'busy' });
   try {
