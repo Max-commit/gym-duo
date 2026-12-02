@@ -209,13 +209,15 @@ code{background:var(--surface2);padding:1px 5px;border-radius:5px;font-size:13px
 const KEY = "gymduo.v1";
 const PEOPLE = ["ULAHA", "MIRA"];          // ліва колонка — ULAHA, права — MIRA
 const SETS = 3, STEP_W = 2.5, STEP_R = 1, REST = 60;
-const DEFAULT_SHEET = "https://docs.google.com/spreadsheets/d/17K6Cye1RE_NHt8bVIDuE-6Ukxc-3zpKo/edit";
+const DEFAULT_SHEET = "https://docs.google.com/spreadsheets/d/1P4jvsFukPg9GKyjyz_39KIvKc4ouBUKSkvEyjtrWpFw/edit";
+const OLD_SHEET_ID = "17K6Cye1RE_NHt8bVIDuE-6Ukxc-3zpKo";   // старий xlsx — замінюємо на нову Google Таблицю
 const TYPES = ["Full body", "Upper body", "Lower body"];
 const SECTIONS_FOR = { "Full body": ["upper", "lower", "abs"], "Upper body": ["upper", "abs"], "Lower body": ["lower", "abs"] };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 
 let S = load();
+if (!S.settings.sheetUrl || S.settings.sheetUrl.includes(OLD_SHEET_ID)) { S.settings.sheetUrl = DEFAULT_SHEET; save(); }
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.exercises) return s; } catch (e) {}
   return seed();
